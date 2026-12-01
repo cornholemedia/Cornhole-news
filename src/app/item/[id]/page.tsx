@@ -1,22 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatTimeAgo, storyReleasedAt } from "@/lib/time";
+import { storyReleasedAt } from "@/lib/time";
 import Comments from "@/components/Comments";
 import MobileAd from "@/components/MobileAd";
 import AdminPostControls from "@/components/AdminPostControls";
 import PoliticsBadge from "@/components/PoliticsBadge";
 import StoryStateLine from "@/components/StoryStateLine";
 import LivePoints from "@/components/LivePoints";
+import TimeAgo from "@/components/TimeAgo";
 import { postLinkHost, safePostUrl } from "@/lib/post-fields";
-import { getPostById, getSitemapPosts } from "@/lib/posts";
+import { getPostById } from "@/lib/posts";
 import { pageMeta, summarize } from "@/lib/seo";
 
-export const revalidate = 180;
+// One hour. Publish and edit refresh this path on demand, and comments load
+// in the browser, so the page does not need to regenerate every few minutes.
+// Next.js only accepts a literal here.
+export const revalidate = 3600;
 
-export async function generateStaticParams() {
-  const posts = await getSitemapPosts();
-  return posts.map((post) => ({ id: String(post.id) }));
+// Nothing is prebuilt. The first request renders the page and caches it.
+// Unknown ids stay reachable: dynamicParams stays on.
+export const dynamicParams = true;
+
+export function generateStaticParams() {
+  return [];
 }
 
 export async function generateMetadata({
@@ -87,7 +94,7 @@ export default async function ItemPage({
           <Link href={`/user/${post.author_username}`} className="hover:underline">
             {post.author_username}
           </Link>{" "}
-          {formatTimeAgo(storyReleasedAt(post))}
+          <TimeAgo iso={storyReleasedAt(post)} />
         </div>
 
         {post.body && (

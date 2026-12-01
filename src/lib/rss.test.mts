@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { RSS_FEED_ALIAS_PATH, RSS_FEED_PATH, X_PROFILE_URL } from "./public-links.ts";
 import { CANONICAL_SITE_URL } from "./site.ts";
@@ -15,7 +15,7 @@ import {
 const feedPostsSource = readFileSync(new URL("./feed-posts.ts", import.meta.url), "utf8");
 const publicClientSource = readFileSync(new URL("./supabase/public.ts", import.meta.url), "utf8");
 const rssRoute = readFileSync(new URL("../app/rss.xml/route.ts", import.meta.url), "utf8");
-const feedRoute = readFileSync(new URL("../app/feed/route.ts", import.meta.url), "utf8");
+const nextConfig = readFileSync(new URL("../../next.config.ts", import.meta.url), "utf8");
 const responseSource = readFileSync(new URL("./rss-response.ts", import.meta.url), "utf8");
 const followSource = readFileSync(new URL("../components/FollowLinks.tsx", import.meta.url), "utf8");
 const headerSource = readFileSync(new URL("../components/Header.tsx", import.meta.url), "utf8");
@@ -57,7 +57,7 @@ test("pages advertise the RSS feed in the document head", () => {
 });
 
 test("the feed routes are public, cached, and do not use server secrets", () => {
-  for (const source of [rssRoute, feedRoute, responseSource, feedPostsSource, publicClientSource]) {
+  for (const source of [rssRoute, responseSource, feedPostsSource, publicClientSource]) {
     assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY/);
     assert.doesNotMatch(source, /RESEND_API_KEY/);
     assert.doesNotMatch(source, /createServiceClient/);
@@ -71,9 +71,13 @@ test("the feed routes are public, cached, and do not use server secrets", () => 
   assert.match(feedPostsSource, /\.order\("released_at", \{ ascending: false \}\)/);
   assert.equal(RSS_REVALIDATE_SECONDS, 180);
   assert.match(rssRoute, /export const revalidate = 180/);
-  assert.match(feedRoute, /export const revalidate = 180/);
+  assert.equal(existsSync(new URL("../app/feed/route.ts", import.meta.url)), false);
+  assert.match(nextConfig, /source:\s*"\/feed"/);
+  assert.match(nextConfig, /destination:\s*"\/rss\.xml"/);
+  assert.match(nextConfig, /permanent:\s*true/);
   assert.match(feedPostsSource, /missingReleasedAtColumn/);
   assert.match(responseSource, /application\/rss\+xml/);
+  assert.doesNotMatch(readFileSync(new URL("./revalidate-public.ts", import.meta.url), "utf8"), /revalidatePath\("\/feed"\)/);
 });
 
 test("a post row becomes a feed item only when it has an id, title, and date", () => {
@@ -116,7 +120,6 @@ test("the feed is RSS 2.0, newest first, capped, and linked to story pages", () 
     siteName: "Cornhole News",
     description: "News and discussion for the 12 Midwestern states.",
     items,
-    now: new Date("2026-11-19T16:00:00.000Z"),
   });
 
   assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>/);
@@ -124,7 +127,8 @@ test("the feed is RSS 2.0, newest first, capped, and linked to story pages", () 
   assert.match(xml, /<title>Cornhole News<\/title>/);
   assert.match(xml, new RegExp(`<link>${site}<\\/link>`));
   assert.match(xml, /<description>News and discussion for the 12 Midwestern states\.<\/description>/);
-  assert.match(xml, /<lastBuildDate>Thu, 19 Nov 2026 16:00:00 GMT<\/lastBuildDate>/);
+  assert.match(xml, /<lastBuildDate>Wed, 18 Nov 2026 12:00:00 GMT<\/lastBuildDate>/);
+  assert.match(xml, /<pubDate>Wed, 18 Nov 2026 12:00:00 GMT<\/pubDate>/);
   const selfLink = `${site}${RSS_FEED_PATH}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   assert.match(xml, new RegExp(`<atom:link href="${selfLink}" rel="self" type="application/rss\\+xml"/>`));
 
@@ -155,6 +159,17 @@ test("the feed is RSS 2.0, newest first, capped, and linked to story pages", () 
 
   const escaped = xml.replace(/&(?:amp|lt|gt|quot|apos);/g, "");
   assert.equal(escaped.includes("&"), false);
+});
+
+test("an empty feed does not stamp lastBuildDate with the clock", () => {
+  const xml = buildRssFeed({
+    siteUrl: site,
+    siteName: "Cornhole News",
+    description: "News",
+    items: [],
+  });
+  assert.equal(xml.includes("<lastBuildDate>"), false);
+  assert.equal(xml.includes("<pubDate>"), false);
 });
 
 test("prepareFeedItems sorts newest first and drops a bad date", () => {

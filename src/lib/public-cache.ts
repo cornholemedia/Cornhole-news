@@ -12,8 +12,9 @@ export const FEED_REVALIDATE_SECONDS = 180;
 export const DOCUMENT_REVALIDATE_SECONDS = 3600;
 
 /**
- * Sitemap. A drip story is omitted until it is public, and publishing only
- * refreshes the sitemap for stories that are already due. A few minutes
- * lets the later slots appear without a per-minute cron.
+ * Sitemap. A story that is already public refreshes this on demand.
+ * Later drip slots show up on the next hourly regeneration. The lists
+ * themselves stay on FEED_REVALIDATE_SECONDS so a release is not delayed
+ * until this document catches up.
  */
-export const SITEMAP_REVALIDATE_SECONDS = 180;
+export const SITEMAP_REVALIDATE_SECONDS = 3600;

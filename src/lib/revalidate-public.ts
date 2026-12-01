@@ -9,7 +9,6 @@ export function revalidatePublicStories(postId?: number) {
   revalidatePath("/no-politics/p/[page]", "page");
   revalidatePath("/sitemap.xml");
   revalidatePath("/rss.xml");
-  revalidatePath("/feed");
   if (postId != null && Number.isInteger(postId) && postId > 0) {
     revalidatePath(`/item/${postId}`);
   }
