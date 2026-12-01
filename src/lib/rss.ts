@@ -31,7 +31,6 @@ export type RssChannel = {
   siteName: string;
   description: string;
   items: RssItem[];
-  now?: Date;
 };
 
 /** Map one public post row into a feed item. Invalid rows are dropped. */
@@ -95,8 +94,7 @@ export function buildRssFeed(channel: RssChannel): string {
   const origin = siteOrigin(channel.siteUrl);
   const self = `${origin}${FEED_PATH}`;
   const items = prepareFeedItems(channel.items);
-  const now = channel.now ?? new Date();
-  const newest = items[0] ? new Date(items[0].publishedAt) : now;
+  const newest = items[0] ? new Date(items[0].publishedAt) : null;
   const lines = [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">`,
@@ -105,11 +103,18 @@ export function buildRssFeed(channel: RssChannel): string {
     `    <link>${escapeXml(origin)}</link>`,
     `    <description>${escapeXml(oneLine(channel.description))}</description>`,
     `    <language>en-us</language>`,
-    `    <lastBuildDate>${escapeXml(toRfc822(now))}</lastBuildDate>`,
-    `    <pubDate>${escapeXml(toRfc822(newest))}</pubDate>`,
-    `    <ttl>${Math.round(RSS_REVALIDATE_SECONDS / 60)}</ttl>`,
-    `    <atom:link href="${escapeXml(self)}" rel="self" type="application/rss+xml"/>`,
   ];
+
+  if (newest && !Number.isNaN(newest.getTime())) {
+    const built = escapeXml(toRfc822(newest));
+    lines.push(`    <lastBuildDate>${built}</lastBuildDate>`);
+    lines.push(`    <pubDate>${built}</pubDate>`);
+  }
+
+  lines.push(
+    `    <ttl>${Math.round(RSS_REVALIDATE_SECONDS / 60)}</ttl>`,
+    `    <atom:link href="${escapeXml(self)}" rel="self" type="application/rss+xml"/>`
+  );
 
   for (const item of items) {
     const link = `${origin}/item/${item.id}`;

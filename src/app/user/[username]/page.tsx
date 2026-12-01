@@ -4,6 +4,7 @@ import PostList from "@/components/PostList";
 import { missingReleasedAtColumn } from "@/lib/drip-schedule";
 import { pageMeta } from "@/lib/seo";
 import { createPublicClient } from "@/lib/supabase/public";
+import { formatUtcDay } from "@/lib/time";
 
 export const revalidate = 180;
 
@@ -81,7 +82,7 @@ export default async function UserPage({
     <div>
       <h1 className="mb-1 text-2xl font-bold">{profile.username}</h1>
       <p className="mb-4 text-sm text-[#666]">
-        joined {new Date(profile.created_at).toLocaleDateString()}
+        joined {formatUtcDay(profile.created_at)}
         {profile.is_banned ? " · suspended" : ""}
       </p>
       <AdminBanBar userId={profile.id} username={profile.username} />

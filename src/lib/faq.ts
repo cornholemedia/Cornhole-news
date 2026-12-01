@@ -36,7 +36,7 @@ Not yet. That is on the list. The [jobs page](/jobs) can filter job openings by 
 
 ## Is there an RSS feed?
 
-Yes. The feed is at [/rss.xml](/rss.xml). [/feed](/feed) is the same feed.
+Yes. The feed is at [/rss.xml](/rss.xml). [/feed](/feed) redirects to that same feed.
 
 ## How does ranking work?
 

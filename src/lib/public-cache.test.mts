@@ -59,40 +59,56 @@ test("the politics cookie picks the cached top variant before paint", () => {
 test("public pages are cached and the proxy stays on admin", () => {
   assert.equal(FEED_REVALIDATE_SECONDS, 180);
   assert.equal(DOCUMENT_REVALIDATE_SECONDS, 3600);
-  assert.equal(SITEMAP_REVALIDATE_SECONDS, 180);
+  assert.equal(SITEMAP_REVALIDATE_SECONDS, 3600);
 
   const proxy = source("../proxy.ts");
   assert.match(proxy, /matcher:\s*\["\/admin", "\/admin\/:path\*"\]/);
   assert.equal(proxy.includes("_next/static"), false);
 
-  for (const file of [
+  const dripPages = [
     "../app/page.tsx",
     "../app/new/page.tsx",
     "../app/no-politics/page.tsx",
-    "../app/item/[id]/page.tsx",
-    "../app/user/[username]/page.tsx",
     "../app/p/[page]/page.tsx",
     "../app/no-politics/p/[page]/page.tsx",
+  ];
+
+  for (const file of [
+    ...dripPages,
+    "../app/item/[id]/page.tsx",
+    "../app/user/[username]/page.tsx",
   ]) {
     const page = source(file);
-    assert.match(page, /export const revalidate = 180/);
     assert.equal(page.includes("revalidate = 0"), false);
     assert.equal(page.includes("cookies("), false);
     assert.equal(page.includes("headers("), false);
   }
 
+  for (const file of dripPages) {
+    assert.match(source(file), /export const revalidate = 180/);
+  }
+
+  const item = source("../app/item/[id]/page.tsx");
+  assert.match(item, /export const revalidate = 3600/);
+  assert.match(item, /export function generateStaticParams\(\) \{\s*return \[\];/);
+  assert.equal(item.includes("getSitemapPosts"), false);
+  assert.match(source("../app/user/[username]/page.tsx"), /export const revalidate = 180/);
+
   for (const file of ["../app/page.tsx", "../app/new/page.tsx", "../app/no-politics/page.tsx"]) {
     assert.equal(source(file).includes("searchParams"), false);
   }
 
-  assert.equal(SITEMAP_REVALIDATE_SECONDS, 180);
-  assert.match(source("../app/sitemap.ts"), /export const revalidate = 180/);
+  assert.match(source("../app/sitemap.ts"), /export const revalidate = 3600/);
   assert.equal(source("../app/sitemap.ts").includes("force-dynamic"), false);
   assert.equal(source("./announcement-public.ts").includes("connection("), false);
   assert.equal(source("./ads-public.ts").includes("connection("), false);
   assert.equal(source("./posts.ts").includes("cookies("), false);
   assert.match(source("../components/AnnouncementBanner.tsx"), /announcement-public/);
   assert.match(source("../components/AdSidebar.tsx"), /ads-public/);
+  assert.match(source("../components/PostItem.tsx"), /<TimeAgo /);
+  assert.equal(source("../components/PostItem.tsx").includes("formatTimeAgo"), false);
+  assert.equal(source("../app/item/[id]/page.tsx").includes("formatTimeAgo"), false);
+  assert.equal(source("../app/user/[username]/page.tsx").includes("toLocaleDateString"), false);
 });
 
 test("robots and the edge deny list name the same aggressive crawlers", () => {

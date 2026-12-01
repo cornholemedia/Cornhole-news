@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/feed",
+        destination: "/rss.xml",
+        permanent: true,
+      },
+      {
         source: "/",
         has: [{ type: "query", key: "p", value: "(?<page>[2-9]|[1-9]\\d{1,2})" }],
         destination: "/p/:page",

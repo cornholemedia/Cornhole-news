@@ -1,7 +1,7 @@
-/** Public RSS document. `/feed` serves the same feed. */
+/** Public RSS document. `/feed` permanently redirects here. */
 export const RSS_FEED_PATH = "/rss.xml";
 
-/** Same document as `RSS_FEED_PATH`, for readers that request `/feed`. */
+/** Old path. Permanently redirects to `RSS_FEED_PATH`, so it is not cached on its own. */
 export const RSS_FEED_ALIAS_PATH = "/feed";
 
 /**

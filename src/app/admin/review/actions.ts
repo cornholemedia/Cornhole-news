@@ -109,12 +109,14 @@ function asScheduled(data: unknown): ScheduledRow[] {
 function revalidateScheduled(rows: readonly ScheduledRow[]) {
   revalidatePath("/admin");
   revalidatePath("/admin/review");
-  revalidatePublicStories();
   revalidateUserProfile(DIGEST_BOT_USERNAME);
+  // Future slots are hidden by posts_with_stats until publish_at. The 180s
+  // list pages pick them up. Purging those pages early only rewrites the same HTML.
   const due = Date.now() + 2000;
-  for (const row of rows) {
-    if (Date.parse(row.publish_at) <= due) revalidatePath(`/item/${row.post_id}`);
-  }
+  const visible = rows.filter((row) => Date.parse(row.publish_at) <= due);
+  if (visible.length === 0) return;
+  revalidatePublicStories();
+  for (const row of visible) revalidatePath(`/item/${row.post_id}`);
 }
 
 async function scheduleDigestStories(ids: string[]): Promise<DigestActionResult> {
@@ -297,17 +299,16 @@ export async function unscheduleDigestStory(id: string): Promise<DigestActionRes
     return { ok: false, error: error ?? "You need an admin account to do that." };
   }
 
-  const { data, error: unscheduleError } = await supabase.rpc("unschedule_digest_story", { p_id: id });
+  const { error: unscheduleError } = await supabase.rpc("unschedule_digest_story", { p_id: id });
   if (unscheduleError) {
     console.error("Could not unschedule a digest story:", unscheduleError.message);
     return { ok: false, error: actionError(unscheduleError) };
   }
 
-  const postId = Number(data && typeof data === "object" ? (data as { post_id?: unknown }).post_id : NaN);
   revalidatePath("/admin");
   revalidatePath("/admin/review");
-  revalidatePublicStories(Number.isInteger(postId) && postId > 0 ? postId : undefined);
-  revalidateUserProfile(DIGEST_BOT_USERNAME);
+  // unschedule_digest_story only deletes a post that is still in the future,
+  // so the public lists, feed, and sitemap never included it.
   return { ok: true, message: "Unscheduled. It is back in the waiting list and off the site." };
 }
 

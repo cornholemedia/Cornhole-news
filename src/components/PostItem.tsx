@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { PostWithStats } from "@/lib/posts";
-import { formatTimeAgo, storyReleasedAt } from "@/lib/time";
+import { storyReleasedAt } from "@/lib/time";
 import LivePoints from "./LivePoints";
 import PoliticsBadge from "./PoliticsBadge";
 import StoryStateLine from "./StoryStateLine";
+import TimeAgo from "./TimeAgo";
 import VoteButton from "./VoteButton";
 
 type PostItemProps = {
@@ -45,7 +46,7 @@ export default function PostItem({ post, rank }: PostItemProps) {
           <Link href={`/user/${post.author_username}`} className="hover:underline">
             {post.author_username}
           </Link>{" "}
-          {formatTimeAgo(storyReleasedAt(post))} |{" "}
+          <TimeAgo iso={storyReleasedAt(post)} /> |{" "}
           <Link href={`/item/${post.id}`} className="hover:underline">
             {post.comment_count} {post.comment_count === 1 ? "comment" : "comments"}
           </Link>

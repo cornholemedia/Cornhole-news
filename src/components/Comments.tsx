@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import TurnstileField from "@/components/TurnstileField";
 import { submitComment } from "@/app/comments/actions";
-import { formatTimeAgo } from "@/lib/time";
+import TimeAgo from "@/components/TimeAgo";
 
 type Comment = {
   id: number;
@@ -154,7 +154,7 @@ export default function Comments({ postId }: { postId: number }) {
               <Link href={`/user/${c.author_username}`} className="font-medium hover:underline">
                 {c.author_username}
               </Link>{" "}
-              {formatTimeAgo(c.created_at)}
+              <TimeAgo iso={c.created_at} />
             </div>
             <p className="mt-1 whitespace-pre-wrap text-[14px] text-black">{c.body}</p>
             {userId && (isAdmin || userId === c.author_id) ? (
