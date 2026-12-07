@@ -2,7 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import JobsListing, { jobsMetadata } from "@/app/jobs/listing";
 import { MIDWEST_STATES, isMidwestState } from "@/lib/job-board";
 
-export const revalidate = 3600;
+// One day. Keep this number in step with DOCUMENT_REVALIDATE_SECONDS.
+// Next.js only accepts a literal here. Approving or editing a job refreshes this path on demand.
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return MIDWEST_STATES.map((state) => ({ code: state.code }));

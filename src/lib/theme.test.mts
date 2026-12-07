@@ -69,7 +69,7 @@ test("the theme script stays off cookies and out of the server render", () => {
 
   const faq = source("../app/faq/page.tsx");
   assert.match(faq, /createEditablePage\("faq"\)/);
-  assert.match(faq, /export const revalidate = 3600/);
+  assert.match(faq, /export const revalidate = 86400/);
   assert.equal(faq.includes("cookies("), false);
   assert.equal(faq.includes("headers("), false);
   assert.equal(faq.includes("searchParams"), false);

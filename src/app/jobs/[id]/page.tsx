@@ -14,7 +14,9 @@ import { getPublicJobPosting, isJobId } from "@/lib/job-postings";
 import { pageMeta, summarize } from "@/lib/seo";
 import { getSiteUrl } from "@/lib/site";
 
-export const revalidate = 3600;
+// One day. Keep this number in step with DOCUMENT_REVALIDATE_SECONDS.
+// Next.js only accepts a literal here. Approving or editing a job refreshes this path on demand.
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return [];

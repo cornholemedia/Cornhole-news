@@ -6,7 +6,10 @@ import { pageMeta } from "@/lib/seo";
 import { createPublicClient } from "@/lib/supabase/public";
 import { formatUtcDay } from "@/lib/time";
 
-export const revalidate = 180;
+// One day. Keep this number in step with PROFILE_REVALIDATE_SECONDS.
+// A new story or a ban refreshes this path on demand.
+// Next.js only accepts a literal here.
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return [];

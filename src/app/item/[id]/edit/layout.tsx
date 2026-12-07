@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 
-export const revalidate = 3600;
+// One day. The editor itself loads in the browser.
+// Next.js only accepts a literal here.
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return [];

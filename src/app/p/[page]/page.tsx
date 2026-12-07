@@ -2,7 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import HomeFeed, { homeFeedMetadata } from "@/components/HomeFeed";
 import { parseHomePageParam } from "@/lib/home-path";
 
-export const revalidate = 180;
+// Half an hour. Keep this number in step with FEED_REVALIDATE_SECONDS.
+// Next.js only accepts a literal here.
+export const revalidate = 1800;
 
 export function generateStaticParams() {
   return [];

@@ -3,9 +3,9 @@ import { getSitemapJobPostings } from "@/lib/job-postings";
 import { getSitemapPosts } from "@/lib/posts";
 import { advertiseEnabled, getSiteUrl } from "@/lib/site";
 
-// One hour. Keep this number in step with SITEMAP_REVALIDATE_SECONDS.
+// Six hours. Keep this number in step with SITEMAP_REVALIDATE_SECONDS.
 // Next.js only accepts a literal here.
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 const STATIC_PATHS = [
   "/",

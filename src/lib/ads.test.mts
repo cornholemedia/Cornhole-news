@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { AD_PLACEMENTS, parseAdDraft, safeAdClickUrl } from "./ads.ts";
+import {
+  AD_PLACEMENTS,
+  AD_ROTATION_MS,
+  isAdCurrentlyLive,
+  parseAdDraft,
+  pickStableAd,
+  safeAdClickUrl,
+} from "./ads.ts";
 
 const migration = readFileSync(
   new URL("../../supabase/migrations/20261022_ads.sql", import.meta.url),
@@ -44,6 +51,58 @@ test("ad drafts accept a live creative and reject a bad image link", () => {
   assert.deepEqual(
     AD_PLACEMENTS.map((item) => item.id),
     ["sidebar_300x250", "sidebar_300x600", "mobile_320x50"]
+  );
+});
+
+test("a cached page keeps the same ad until the next day", () => {
+  const first = { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" };
+  const second = { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" };
+  assert.equal(AD_ROTATION_MS, 24 * 60 * 60 * 1000);
+  assert.equal(pickStableAd([]), null);
+  assert.equal(pickStableAd([first], AD_ROTATION_MS * 3)?.id, first.id);
+
+  const morning = pickStableAd([second, first], 1_000);
+  const later = pickStableAd([first, second], AD_ROTATION_MS - 1);
+  assert.equal(morning?.id, second.id);
+  assert.equal(later?.id, morning?.id);
+
+  const nextDay = pickStableAd([second, first], AD_ROTATION_MS);
+  assert.equal(nextDay?.id, first.id);
+  assert.equal(pickStableAd([first, second], AD_ROTATION_MS + 5_000)?.id, nextDay?.id);
+
+  const now = Date.parse("2026-12-07T15:00:00.000Z");
+  assert.equal(
+    isAdCurrentlyLive({ active: true, startsAt: null, endsAt: null }, now),
+    true
+  );
+  assert.equal(
+    isAdCurrentlyLive({ active: false, startsAt: null, endsAt: null }, now),
+    false
+  );
+  assert.equal(
+    isAdCurrentlyLive(
+      { active: true, startsAt: "2026-12-08T00:00:00.000Z", endsAt: null },
+      now
+    ),
+    false
+  );
+  assert.equal(
+    isAdCurrentlyLive(
+      { active: true, startsAt: null, endsAt: "2026-12-07T14:00:00.000Z" },
+      now
+    ),
+    false
+  );
+  assert.equal(
+    isAdCurrentlyLive(
+      {
+        active: true,
+        startsAt: "2026-12-01T00:00:00.000Z",
+        endsAt: "2026-12-31T00:00:00.000Z",
+      },
+      now
+    ),
+    true
   );
 });
 
