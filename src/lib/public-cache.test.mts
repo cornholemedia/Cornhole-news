@@ -6,8 +6,10 @@ import { HOME_PAGE_MAX, homeHref, parseHomePageParam } from "./home-path.ts";
 import { POLITICS_PREFERENCE_SCRIPT } from "./politics-preference.ts";
 import { SHOW_POLITICS_COOKIE } from "./show-politics.ts";
 import {
+  ARTICLE_REVALIDATE_SECONDS,
   DOCUMENT_REVALIDATE_SECONDS,
   FEED_REVALIDATE_SECONDS,
+  PROFILE_REVALIDATE_SECONDS,
   SITEMAP_REVALIDATE_SECONDS,
 } from "./public-cache.ts";
 
@@ -57,9 +59,11 @@ test("the politics cookie picks the cached top variant before paint", () => {
 });
 
 test("public pages are cached and the proxy stays on admin", () => {
-  assert.equal(FEED_REVALIDATE_SECONDS, 180);
-  assert.equal(DOCUMENT_REVALIDATE_SECONDS, 3600);
-  assert.equal(SITEMAP_REVALIDATE_SECONDS, 3600);
+  assert.equal(FEED_REVALIDATE_SECONDS, 1800);
+  assert.equal(PROFILE_REVALIDATE_SECONDS, 86400);
+  assert.equal(ARTICLE_REVALIDATE_SECONDS, 86400);
+  assert.equal(DOCUMENT_REVALIDATE_SECONDS, 86400);
+  assert.equal(SITEMAP_REVALIDATE_SECONDS, 21600);
 
   const proxy = source("../proxy.ts");
   assert.match(proxy, /matcher:\s*\["\/admin", "\/admin\/:path\*"\]/);
@@ -85,23 +89,40 @@ test("public pages are cached and the proxy stays on admin", () => {
   }
 
   for (const file of dripPages) {
-    assert.match(source(file), /export const revalidate = 180/);
+    assert.match(source(file), /export const revalidate = 1800/);
   }
 
   const item = source("../app/item/[id]/page.tsx");
-  assert.match(item, /export const revalidate = 3600/);
+  assert.match(item, /export const revalidate = 86400/);
   assert.match(item, /export function generateStaticParams\(\) \{\s*return \[\];/);
   assert.equal(item.includes("getSitemapPosts"), false);
-  assert.match(source("../app/user/[username]/page.tsx"), /export const revalidate = 180/);
+  assert.match(source("../app/user/[username]/page.tsx"), /export const revalidate = 86400/);
+
+  for (const file of [
+    "../app/about/page.tsx",
+    "../app/faq/page.tsx",
+    "../app/privacy/page.tsx",
+    "../app/terms/page.tsx",
+    "../app/contact/page.tsx",
+    "../app/advertise/page.tsx",
+    "../app/jobs/page.tsx",
+    "../app/jobs/[id]/page.tsx",
+    "../app/jobs/state/[code]/page.tsx",
+    "../app/item/[id]/edit/layout.tsx",
+  ]) {
+    assert.match(source(file), /export const revalidate = 86400/);
+  }
 
   for (const file of ["../app/page.tsx", "../app/new/page.tsx", "../app/no-politics/page.tsx"]) {
     assert.equal(source(file).includes("searchParams"), false);
   }
 
-  assert.match(source("../app/sitemap.ts"), /export const revalidate = 3600/);
+  assert.match(source("../app/sitemap.ts"), /export const revalidate = 21600/);
   assert.equal(source("../app/sitemap.ts").includes("force-dynamic"), false);
   assert.equal(source("./announcement-public.ts").includes("connection("), false);
   assert.equal(source("./ads-public.ts").includes("connection("), false);
+  assert.equal(source("./ads-public.ts").includes("rpc("), false);
+  assert.match(source("./ads-public.ts"), /pickStableAd/);
   assert.equal(source("./posts.ts").includes("cookies("), false);
   assert.match(source("../components/AnnouncementBanner.tsx"), /announcement-public/);
   assert.match(source("../components/AdSidebar.tsx"), /ads-public/);

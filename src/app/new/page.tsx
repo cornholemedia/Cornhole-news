@@ -2,7 +2,9 @@ import PostList from "@/components/PostList";
 import { getNewPosts } from "@/lib/posts";
 import { pageMeta } from "@/lib/seo";
 
-export const revalidate = 180;
+// Half an hour. Keep this number in step with FEED_REVALIDATE_SECONDS.
+// Next.js only accepts a literal here.
+export const revalidate = 1800;
 
 export const metadata = pageMeta({
   title: "New",

@@ -179,6 +179,46 @@ export function safeAdClickUrl(value: unknown): string | null {
   return cleanUrl(value, ["http", "https"]);
 }
 
+/** How long one creative stays chosen when several ads are live. */
+export const AD_ROTATION_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * True while an ad is switched on and inside its start and end dates.
+ * A missing date means that side of the window is open.
+ */
+export function isAdCurrentlyLive(
+  ad: { active: boolean; startsAt: string | null; endsAt: string | null },
+  now = Date.now()
+): boolean {
+  if (!ad.active) return false;
+  if (ad.startsAt) {
+    const starts = Date.parse(ad.startsAt);
+    if (Number.isNaN(starts) || starts > now) return false;
+  }
+  if (ad.endsAt) {
+    const ends = Date.parse(ad.endsAt);
+    if (Number.isNaN(ends) || ends <= now) return false;
+  }
+  return true;
+}
+
+/**
+ * One live creative, stable for the whole rotation window.
+ * Cached pages call this instead of a random database pick, so rebuilding
+ * a page does not change the ad when the news has not changed.
+ * The id order is fixed, and the window index chooses the slot.
+ */
+export function pickStableAd<T extends { id: string }>(
+  ads: readonly T[],
+  now = Date.now()
+): T | null {
+  if (ads.length === 0) return null;
+  const ordered = [...ads].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const bucket = Math.floor(now / AD_ROTATION_MS);
+  const index = ((bucket % ordered.length) + ordered.length) % ordered.length;
+  return ordered[index] ?? null;
+}
+
 export function adScheduleLabel(ad: {
   active: boolean;
   startsAt: string | null;

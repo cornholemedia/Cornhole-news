@@ -13,10 +13,10 @@ import { postLinkHost, safePostUrl } from "@/lib/post-fields";
 import { getPostById } from "@/lib/posts";
 import { pageMeta, summarize } from "@/lib/seo";
 
-// One hour. Publish and edit refresh this path on demand, and comments load
-// in the browser, so the page does not need to regenerate every few minutes.
-// Next.js only accepts a literal here.
-export const revalidate = 3600;
+// One day. Keep this number in step with ARTICLE_REVALIDATE_SECONDS.
+// Publish and edit refresh this path on demand, and comments load in the
+// browser. Next.js only accepts a literal here.
+export const revalidate = 86400;
 
 // Nothing is prebuilt. The first request renders the page and caches it.
 // Unknown ids stay reachable: dynamicParams stays on.

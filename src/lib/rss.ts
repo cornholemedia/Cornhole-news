@@ -10,9 +10,10 @@ export const RSS_FEED_LIMIT = 50;
 
 /**
  * How long a cached feed stays fresh, in seconds.
- * Short enough that a drip story shows up within a few minutes of its slot.
+ * Same window as the story lists. The feed's ttl uses this number, so
+ * readers are not asked to check every few minutes.
  */
-export const RSS_REVALIDATE_SECONDS = 180;
+export const RSS_REVALIDATE_SECONDS = 1800;
 
 /** Cap a story blurb. Existing posts are shorter than this. */
 const DESCRIPTION_MAX = 400;
