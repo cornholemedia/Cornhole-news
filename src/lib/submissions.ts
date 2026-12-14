@@ -7,9 +7,9 @@ import {
   fieldValue,
   isHoneypotTripped,
   parseContactFields,
-  parseNewsletterFields,
   type FormStatus,
 } from "@/lib/form-fields";
+import { submitNewsletterSignup, type NewsletterWrite } from "@/lib/newsletter-signup";
 import { recordIpAttempt } from "@/lib/rate-limit";
 import { requestClientIp, requestIpHash } from "@/lib/request-ip";
 import { CONTACT_RECIPIENT_KEY, recipientEmail } from "@/lib/site-settings";
@@ -116,12 +116,29 @@ export async function submitContactForm(formData: FormData): Promise<FormStatus>
   return { ok: true };
 }
 
-const NEWSLETTER_SUCCESS = "Thanks. You're subscribed. We'll send Midwest news to that inbox.";
-const NEWSLETTER_DUPLICATE =
-  "You're already subscribed. We'll keep sending Midwest news to that inbox.";
-
 function isDuplicateSignup(error: { code?: string; message?: string }): boolean {
   return error.code === "23505" || /newsletter_subscribers_email_lower_idx/i.test(error.message ?? "");
+}
+
+function newsletterStore(supabase: FormClient): NewsletterWrite {
+  return {
+    async countRecent(ipHash, sinceIso) {
+      const { count, error } = await supabase
+        .from("newsletter_subscribers")
+        .select("id", { count: "exact", head: true })
+        .eq("ip_hash", ipHash)
+        .gte("created_at", sinceIso)
+        .abortSignal(AbortSignal.timeout(8_000));
+      if (error) return { ok: false, message: error.message };
+      return { ok: true, count: count ?? 0 };
+    },
+    async insert(row) {
+      const { error } = await supabase.from("newsletter_subscribers").insert(row);
+      if (!error) return { ok: true };
+      if (isDuplicateSignup(error)) return { ok: false, duplicate: true, message: error.message };
+      return { ok: false, duplicate: false, message: error.message };
+    },
+  };
 }
 
 async function sendNewsletterEmails(email: string, source: string): Promise<void> {
@@ -163,49 +180,16 @@ async function sendNewsletterEmails(email: string, source: string): Promise<void
 }
 
 export async function submitNewsletterForm(formData: FormData): Promise<FormStatus> {
-  const parsed = parseNewsletterFields({
-    email: fieldValue(formData.get("email")),
-    source: fieldValue(formData.get("source")),
+  return submitNewsletterSignup(formData, {
+    now: Date.now(),
+    verifyHuman: assertHuman,
+    ipHash: requestIpHash,
+    database: async () => {
+      const supabase = await formClient();
+      if (!supabase) return null;
+      return newsletterStore(supabase);
+    },
+    recordAttempt: (ipHash) => recordIpAttempt("newsletter", ipHash),
+    notify: sendNewsletterEmails,
   });
-  if (!parsed.ok) return parsed;
-
-  if (isHoneypotTripped(formData.get(HONEYPOT_FIELD))) {
-    return { ok: true, message: NEWSLETTER_SUCCESS };
-  }
-
-  const human = await assertHuman(formData);
-  if (human) return human;
-
-  const supabase = await formClient();
-  if (!supabase) return { ok: false, error: FORM_SAVE_ERROR };
-
-  const ipHash = await requestIpHash();
-  const allowed = await recordIpAttempt("newsletter", ipHash);
-  if (!allowed.ok) return allowed;
-
-  const { value } = parsed;
-  const { error } = await supabase.from("newsletter_subscribers").insert({
-    email: value.email,
-    source: value.source,
-    ip_hash: ipHash,
-  });
-
-  if (error) {
-    if (isDuplicateSignup(error)) {
-      return { ok: true, message: NEWSLETTER_DUPLICATE };
-    }
-    console.error("Could not save newsletter signup:", error.message);
-    return { ok: false, error: FORM_SAVE_ERROR };
-  }
-
-  try {
-    await sendNewsletterEmails(value.email, value.source);
-  } catch (emailError) {
-    console.warn(
-      "Newsletter signup was saved, but the email failed:",
-      emailError instanceof Error ? emailError.message : "unknown error"
-    );
-  }
-
-  return { ok: true, message: NEWSLETTER_SUCCESS };
 }

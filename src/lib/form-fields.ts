@@ -11,6 +11,34 @@ export const JOB_SUBMIT_LIMIT_PER_HOUR = 3;
 export const NEWSLETTER_LIMIT_PER_HOUR = 5;
 export const JOB_POSTING_LIMIT_PER_HOUR = 3;
 
+// Newsletter signups also stop at two saved rows per hashed IP per day.
+// That count is read from newsletter_subscribers in the app. It does not
+// change the hourly cap above, which still applies to every form.
+export const NEWSLETTER_SIGNUPS_PER_IP_PER_DAY = 2;
+export const NEWSLETTER_IP_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const NEWSLETTER_OPENED_FIELD = "nl_opened";
+export const NEWSLETTER_MIN_SUBMIT_MS = 3_000;
+// A phone clock a couple of minutes ahead of the server is still a person.
+export const NEWSLETTER_MAX_FUTURE_SKEW_MS = 120_000;
+
+/**
+ * True when the footer form was submitted too quickly to be a person, or
+ * the opened-at value is missing or not a millisecond timestamp.
+ * The page sets the value in the browser after it loads. A direct post
+ * that skips that step, or sends one sooner than NEWSLETTER_MIN_SUBMIT_MS,
+ * is treated as automated.
+ */
+export function newsletterSubmitTooFast(value: string, now = Date.now()): boolean {
+  const trimmed = value.trim();
+  if (!/^\d{10,16}$/.test(trimmed)) return true;
+  const started = Number(trimmed);
+  if (!Number.isFinite(started)) return true;
+  const elapsed = now - started;
+  if (elapsed < -NEWSLETTER_MAX_FUTURE_SKEW_MS) return true;
+  if (elapsed < 0) return false;
+  return elapsed < NEWSLETTER_MIN_SUBMIT_MS;
+}
+
 export const FORM_SAVE_ERROR =
   "We could not save that right now. Please try again in a few minutes, or email cornholemedia@gmail.com.";
 
