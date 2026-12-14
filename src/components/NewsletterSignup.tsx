@@ -1,17 +1,25 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import HoneypotField from "@/components/HoneypotField";
 import TurnstileField from "@/components/TurnstileField";
 import { subscribeToNewsletter } from "@/app/newsletter/actions";
-import type { FormStatus } from "@/lib/form-fields";
+import { NEWSLETTER_OPENED_FIELD, type FormStatus } from "@/lib/form-fields";
 
 const initialState: FormStatus = { ok: false };
 
 export default function NewsletterSignup() {
   const [state, formAction, pending] = useActionState(subscribeToNewsletter, initialState);
   const pathname = usePathname() || "/";
+  const openedRef = useRef<HTMLInputElement>(null);
+
+  // Set on the client after the page is shown. A cached page must not bake
+  // this time in, or a bot could reuse it. The server rejects an empty or
+  // too-recent value without saying why.
+  useLayoutEffect(() => {
+    if (openedRef.current) openedRef.current.value = String(Date.now());
+  }, []);
 
   return (
     <section
@@ -30,6 +38,13 @@ export default function NewsletterSignup() {
         <form action={formAction} className="relative mt-3">
           <HoneypotField />
           <input type="hidden" name="source" value={pathname} />
+          <input
+            ref={openedRef}
+            type="hidden"
+            name={NEWSLETTER_OPENED_FIELD}
+            defaultValue=""
+            autoComplete="off"
+          />
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <div className="min-w-0 flex-1">
               <label htmlFor="newsletter-email" className="field-label">
