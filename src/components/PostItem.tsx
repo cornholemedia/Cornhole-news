@@ -32,7 +32,7 @@ export default function PostItem({ post, rank }: PostItemProps) {
               {post.title}
             </a>
           ) : (
-            <Link href={`/item/${post.id}`} className="font-medium text-black hover:underline">
+            <Link href={`/item/${post.id}`} prefetch={false} className="font-medium text-black hover:underline">
               {post.title}
             </Link>
           )}
@@ -47,7 +47,7 @@ export default function PostItem({ post, rank }: PostItemProps) {
             {post.author_username}
           </Link>{" "}
           <TimeAgo iso={storyReleasedAt(post)} /> |{" "}
-          <Link href={`/item/${post.id}`} className="hover:underline">
+          <Link href={`/item/${post.id}`} prefetch={false} className="hover:underline">
             {post.comment_count} {post.comment_count === 1 ? "comment" : "comments"}
           </Link>
         </div>

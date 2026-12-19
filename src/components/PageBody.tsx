@@ -13,7 +13,12 @@ function InlineText({ inlines }: { inlines: Inline[] }) {
           const className = "text-[#3f679b] hover:underline";
           if (part.href.startsWith("/")) {
             return (
-              <Link key={index} href={part.href} className={className}>
+              <Link
+                key={index}
+                href={part.href}
+                prefetch={part.href.startsWith("/item/") ? false : undefined}
+                className={className}
+              >
                 {part.label}
               </Link>
             );

@@ -391,7 +391,7 @@ export default function DigestReview({
             {postId ? (
               <>
                 {" "}
-                <Link href={`/item/${postId}`} className="text-[#3f679b] hover:underline">
+                <Link href={`/item/${postId}`} prefetch={false} className="text-[#3f679b] hover:underline">
                   View post
                 </Link>
               </>
@@ -634,6 +634,7 @@ export default function DigestReview({
                           {!story.scheduled && story.postId ? (
                             <Link
                               href={`/item/${story.postId}`}
+                              prefetch={false}
                               className="text-[#3f679b] hover:underline"
                             >
                               View post
