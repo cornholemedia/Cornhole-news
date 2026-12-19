@@ -247,7 +247,7 @@ export default function EditPostPage() {
           >
             {saving ? "Saving..." : "Save"}
           </button>
-          <Link href={`/item/${postId}`} className="text-sm text-[#3f679b] hover:underline">
+          <Link href={`/item/${postId}`} prefetch={false} className="text-sm text-[#3f679b] hover:underline">
             Cancel
           </Link>
         </div>
