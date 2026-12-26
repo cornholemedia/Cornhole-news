@@ -1,15 +1,26 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { ANNOUNCEMENT_MIGRATION_HINT, parseAnnouncement } from "@/lib/announcement";
+import {
+  ANNOUNCEMENT_COLOR_MIGRATION_HINT,
+  ANNOUNCEMENT_MIGRATION_HINT,
+  missingAnnouncementColorColumn,
+  parseAnnouncement,
+} from "@/lib/announcement";
 import { adminClient } from "@/lib/admin-session";
 
 export async function saveAnnouncement(input: {
   body: string;
   linkUrl: string;
   active: boolean;
+  backgroundColor: string;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (typeof input.body !== "string" || typeof input.linkUrl !== "string" || typeof input.active !== "boolean") {
+  if (
+    typeof input.body !== "string" ||
+    typeof input.linkUrl !== "string" ||
+    typeof input.active !== "boolean" ||
+    typeof input.backgroundColor !== "string"
+  ) {
     return { ok: false, error: "That banner could not be saved." };
   }
 
@@ -25,6 +36,7 @@ export async function saveAnnouncement(input: {
       body: parsed.value.body,
       link_url: parsed.value.linkUrl,
       active: parsed.value.active,
+      background_color: parsed.value.backgroundColor,
       updated_at: new Date().toISOString(),
     })
     .eq("id", 1)
@@ -33,6 +45,9 @@ export async function saveAnnouncement(input: {
 
   if (saveError) {
     console.error("Could not save the announcement:", saveError.message);
+    if (missingAnnouncementColorColumn(saveError.message)) {
+      return { ok: false, error: ANNOUNCEMENT_COLOR_MIGRATION_HINT };
+    }
     const missing = /site_announcement|schema cache|does not exist/i.test(saveError.message);
     return { ok: false, error: missing ? ANNOUNCEMENT_MIGRATION_HINT : "That banner could not be saved." };
   }

@@ -2,22 +2,32 @@
 
 import { useState } from "react";
 import { saveAnnouncement } from "@/app/admin/announcement/actions";
-import { ANNOUNCEMENT_MAX, type AnnouncementDraft } from "@/lib/announcement";
+import {
+  ANNOUNCEMENT_DEFAULT_COLOR,
+  ANNOUNCEMENT_MAX,
+  announcementForeground,
+  parseAnnouncementColor,
+  type AnnouncementDraft,
+} from "@/lib/announcement";
 
 export default function AnnouncementForm({ initial }: { initial: AnnouncementDraft }) {
   const [body, setBody] = useState(initial.body);
   const [linkUrl, setLinkUrl] = useState(initial.linkUrl ?? "");
   const [active, setActive] = useState(initial.active);
+  const [backgroundColor, setBackgroundColor] = useState(initial.backgroundColor);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const previewColor = parseAnnouncementColor(backgroundColor) ?? ANNOUNCEMENT_DEFAULT_COLOR;
+  const previewText = announcementForeground(previewColor);
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
     setSaved(false);
-    const result = await saveAnnouncement({ body, linkUrl, active });
+    const result = await saveAnnouncement({ body, linkUrl, active, backgroundColor });
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
@@ -56,6 +66,27 @@ export default function AnnouncementForm({ initial }: { initial: AnnouncementDra
           placeholder="https:// or /page"
           className="field-input"
         />
+      </div>
+      <div>
+        <label htmlFor="announcement-color" className="field-label">
+          Bar color
+        </label>
+        <div className="flex min-h-11 items-center gap-3">
+          <input
+            id="announcement-color"
+            type="color"
+            value={previewColor}
+            onChange={(event) => setBackgroundColor(event.target.value)}
+            className="h-11 w-14 cursor-pointer rounded border border-[#6b6b6b] bg-white p-1"
+          />
+          <span className="font-mono text-sm text-[#3a3a3a]">{previewColor}</span>
+        </div>
+        <p
+          className="mt-2 rounded px-3 py-2 text-center text-sm leading-snug"
+          style={{ backgroundColor: previewColor, color: previewText }}
+        >
+          {body.trim() || "Banner preview"}
+        </p>
       </div>
       <label htmlFor="announcement-active" className="flex min-h-11 items-center gap-2 text-sm">
         <input

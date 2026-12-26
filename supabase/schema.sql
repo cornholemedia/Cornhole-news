@@ -619,6 +619,7 @@ on conflict (slug) do nothing;
 -- must be aal2. Admins who have not enrolled are unchanged,
 -- then 20261104_site_announcement.sql for the banner at the top of the site,
 -- then 20261119_faq_page.sql for the FAQ page,
--- then 20261120_story_state.sql for the state under each story title.
+-- then 20261120_story_state.sql for the state under each story title,
+-- then 20261226_announcement_color.sql so admins can set that banner's color.
 -- Publishing uses a Cornhole News profile; the steps to create that profile
 -- are at the top of the digest file.
