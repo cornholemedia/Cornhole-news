@@ -21,7 +21,8 @@ export default async function AdminAnnouncementPage() {
       <h1 className="mb-2 text-2xl font-bold">Announcement</h1>
       <p className="mb-3 text-[15px] leading-relaxed text-[#666]">
         This banner sits at the top of the site. Turn it off to hide it. Saving
-        updates the public pages without a new deploy.
+        updates the public pages without a new deploy. The bar color defaults
+        to the site blue.
       </p>
       <p className="mb-6 text-sm">
         <Link href="/admin" className="text-[#3f679b] hover:underline">
